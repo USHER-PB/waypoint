@@ -23,25 +23,29 @@ and does not do video calls.
 
 ## 2. The problem, in numbers
 
-| Metric | Cameroon | Benchmark |
+Read this table left to right: the number is the evidence, the last column is the decision it
+forced.
+
+| Number | What it means, plainly | What it forced us to decide |
 |---|---|---|
-| Physicians per 1,000 people | **0.136** (2022) | WHO minimum: **1.0** |
-| Physicians per 10,000 | ~1.1 | — |
-| Nurses / midwives per 10,000 | ~7.8 | — |
-| Internet penetration | **41.9%** (12.4M users, Jan 2025) | — |
-| Population offline | **58.1%** (17.1M) | — |
-| Median fixed download | **9.48 Mbps** (falling −8.3% YoY) | — |
-| Adults without a bank account | ~**two-thirds** | Mobile money is the rail |
+| **0.136 doctors per 1,000 people** (2022) | One doctor for roughly **7,350 people**. WHO minimum is 1 per 1,000 — Cameroon is ~7× below it. | **No doctor in the triage loop.** Rules route patients; no clinician minutes are spent per patient. |
+| **~7.8 nurses / midwives per 10,000** | About 1 nurse per 1,280 people — roughly 6–7 nurses for every doctor. | **Design for nurse-staffed services**, not doctor-only ones. |
+| **41.9% online** (12.4M of 29.5M people, Jan 2025) | **17.1M people have no internet at all.** | **Text-first, not video-first.** |
+| **9.48 Mbps median fixed, −8.3% YoY** | The *typical* connection is modest, half the country is below it, and it is getting worse. | **Small payloads, offline cache, no streaming.** |
+| **~two-thirds of adults unbanked** | Cards are effectively unusable; mobile money is the only rail. | **No patient payments at all in v1**; mobile money when billing arrives. |
 
-Two facts drive every design decision below:
+> **A note on sources.** Doctor density comes from WHO / World Bank (2022) and the AHB
+> sector overview. Earlier drafts quoted both "0.136 per 1,000" and "1.1 per 10,000" — they
+> do not reconcile exactly because they are different vintages, so we keep one figure
+> (0.136 per 1,000) and treat the other as corroboration, not conflict. Internet figures:
+> DataReportal *Digital 2025: Cameroon*.
 
-- **The system is short of doctors, not short of patients.** Anything that consumes doctor
-  time per patient does not scale.
-- **The people with the worst access have the worst connectivity.** Video-first products
-  serve the people who need them least.
+Two facts drive every design decision in this document:
 
-Sources: World Bank / WHO health workforce indicators; DataReportal *Digital 2025: Cameroon*;
-AHB *Cameroon Healthcare Sector Overview*.
+1. **The system is short of doctors, not short of patients.** Anything that consumes doctor
+   time per patient cannot scale.
+2. **The people with the worst access have the worst connectivity.** Video-first products
+   serve the people who need them least.
 
 ---
 
@@ -516,6 +520,10 @@ native (use `bcryptjs` or `argon2`), provider tiers, audit middleware, invitatio
 | D8 | One i18n library | FlowMed's four caused fragmentation |
 | D9 | New repo, FlowMed preserved | Pivot narrative is stronger than deletion |
 | D10 | Clinician sign-off required for red flags | The only part that cannot be AI-authored unsupervised |
+| D11 | Patients never pay | Charging the constrained party at the moment of need caps reach — and the emergency path must never be paywalled |
+| D12 | Invoice on `attendedAt`, never on booking | Aligns revenue with the clinic's own goal; per-booking billing punishes them for no-shows they cannot control |
+| D13 | Payment must never influence routing | If money can buy placement, neutrality — the product's only real asset — is gone, and it cannot be restored later |
+| D14 | Private clinics first; public sector out of the v1 critical path | Only private clinics have both the problem and the budget; ministry procurement would outlast the runway |
 
 ---
 
@@ -562,7 +570,122 @@ Each phase ends with a review together before moving on.
 
 ---
 
-## 16. Risks
+## 16. Monetisation
+
+> **The patient never pays.** No fee for triage, no fee for booking, no fee at any level of
+> the app, ever.
+
+### Who pays whom
+
+| Payment | Payer | Payee | When | Ours? |
+|---|---|---|---|---|
+| Using Waypoint | Patient | — | — | ❌ free |
+| Booking a slot | Patient | — | — | ❌ free |
+| **Waypoint fee** | **Facility** | **Waypoint** | monthly | ✅ revenue |
+| Consultation fee | Patient | Facility | on arrival | ❌ pre-existing, not ours |
+
+The **facility is the customer**; the **patient is the user**. Different people, different
+budgets, different arguments.
+
+### Invoice on attendance, never on booking (D12)
+
+`Appointment.attendedAt` — not `createdAt` — is the billable event.
+
+Charging per booking punishes the clinic for no-shows it cannot control, and turns the
+customer into an adversary within a fortnight. Charging on attendance aligns our revenue with
+the thing the clinic actually wants: a patient through the door.
+
+```
+booking created  → no invoice
+booking attended → invoice
+```
+
+### Pricing shape
+
+| | Per attended booking | Monthly subscription |
+|---|---|---|
+| Illustrative | 200–500 XAF / visit | 25,000–75,000 XAF / month |
+| Feels like | commission | SaaS |
+| Legal profile | ⚠️ readable as fee-splitting / inducement | ✅ low |
+| Predictability | volatile | stable |
+
+**Preferred: subscription.** Paying a third party *per patient referred* creates an incentive
+to over-refer, which is why medical regulation treats it as a kickback in many jurisdictions.
+Cameroon's specific position is unverified — we choose the safer structure rather than test it.
+
+### The non-negotiable (D13)
+
+**Payment must never influence routing.** Ranking is distance + availability + service match.
+No paid placement, no preferred partner, no sponsored clinic — not now, not later.
+
+Neutrality is this product's only real asset. It is one sponsorship deal away from being
+worthless, and unlike a bug it cannot be fixed later.
+
+### What v1 builds
+
+Nothing. No payments, no billing, no invoices. Only the seam:
+
+- `Appointment.attendedAt` nullable from day one
+- ranking implemented as a **pure function**, so "no paid boost" is structurally provable
+- README states the model in one line
+
+---
+
+## 17. Adoption and value — why anyone says yes
+
+### What facilities actually lack
+
+1. **Digital scheduling.** Paper or WhatsApp. Double bookings, invisible daily load, slots
+   lost silently.
+2. **Reminders.** A no-show is lost revenue *and* lost doctor time. An SMS at 24h and 2h is
+   the cheapest fix in the entire system.
+3. **Pre-visit information.** The doctor spends the first 3–5 minutes of every consultation
+   re-extracting history. At one doctor per ~7,350 people, reclaiming four minutes per
+   consultation is real capacity — **this is the most defensible value in the product.**
+4. **Correct routing.** A wrong-service arrival consumes a slot, gets redirected, and
+   re-queues. The gain is staff time, not money.
+5. **Their own data.** Peak hours, no-show rate, demand by service. Most clinics have never
+   seen these numbers.
+
+### The segment split (D14)
+
+| | Public hospital | Private clinic |
+|---|---|---|
+| Real problem | Too many patients, **wrong** ones | Too few patients, empty slots |
+| Value sold | Less wasted staff time | Filled slots |
+| Can they pay? | Unlikely | ✅ yes |
+| Can they sign? | Ministry-level, slow | Director decides in a meeting |
+
+**Private clinics in Douala first.** Not because they are easier technically — because they
+are the only segment with both the problem and the budget.
+
+The uncomfortable truth: a crowded public hospital does **not** need more patients. Cameroon
+is 7× short of doctors, so public facilities are overloaded, not empty. Pitching "we'll fill
+your slots" to them earns the correct reply: *"My slots are full. I need more doctors, not
+more bookings."*
+
+### Government position
+
+Cameroon's **National Digital Health Strategic Plan 2026–2030** (following 2020–2024)
+prioritises digital health and publicly acknowledges gaps in telemedicine legislation. A
+navigation-and-booking product sits comfortably inside that direction.
+
+Policy alignment does **not** grant permission to integrate with a public hospital. That still
+requires a ministry-level agreement, and it will outlast a small team's runway. So the public
+sector is **not in the v1 critical path** — prove the numbers at private clinics, then arrive
+with evidence instead of a request.
+
+### The one-sentence pitch
+
+> *"Your doctor stops spending the first four minutes of every consultation asking questions
+> the patient already answered — and you stop losing slots to no-shows."*
+
+Not "digital transformation". Not "AI triage". Two numbers: **minutes per consultation**, and
+**slots recovered per week**.
+
+---
+
+## 18. Risks
 
 | Risk | Mitigation |
 |---|---|

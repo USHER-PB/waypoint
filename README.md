@@ -79,9 +79,21 @@ produced it.
 
 ---
 
+## Who pays
+
+**Patients never pay.** Waypoint is free for patients at every level — no fee for triage, no fee
+for booking. Revenue comes from facilities, and only on **attended** bookings, never on a cut of
+healthcare. Payment never influences which facility we route to.
+
+The facility is the **customer**. The patient is the **user**. They are different people.
+
+---
+
 ## Documentation
 
 - [ARCHITECTURE.md](./ARCHITECTURE.md) — full design, data model, triage engine, decisions
+- [docs/REASONING.md](./docs/REASONING.md) — every question we expect to be asked, and the
+  reasoning behind each answer
 
 ---
 
