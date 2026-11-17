@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+node_modules/.cache/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# build
+build/
+dist/
+.turbo/
+
+# env
+.env
+.env.local
+.env*.local
+!.env.example
+
+# testing
+coverage/
+
+# prisma
+*.db
+*.db-journal
+
+# misc
+.DS_Store
+*.log
+.vercel
+
+# playwright
+test-results/
+playwright-report/
