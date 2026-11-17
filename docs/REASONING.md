@@ -272,8 +272,82 @@ phrasing (including Camfranglais and pidgin) lives in `Symptom.synonyms`, not in
 
 ---
 
+## Open questions — blocking Phase 1
+
+These are unresolved. **Phase 1 does not start until each one has an answer.** When a decision
+is made, fill in the *Decision* line and move the entry to the resolved table below so the log
+stays honest.
+
+| # | Question | Status | Blocks |
+|---|---|---|---|
+| Q1 | First city: Douala or Yaoundé? | 🔴 open | seed data, demo |
+| Q2 | Real facility data or clearly-marked sample data? | 🔴 open | seed data |
+| Q3 | Deterministic extractor first, or LLM from day one? | 🔴 open | triage engine |
+
+---
+
+### Q1 — Which city do we launch in: Douala or Yaoundé?
+
+**Options**
+- **Douala** — more private clinics, more likely to have someone who can decide in a meeting,
+  and the commercial segment we actually sell to (see §17 / D14).
+- **Yaoundé** — the big public referral hospitals, but those are ministry-controlled and slow,
+  and a crowded public hospital does not need more patients.
+
+**Recommendation: Douala.** The choice follows the customer, not the map. Private clinics in
+Douala are the only segment with both the problem and the budget.
+
+**Decision:** _pending_
+
+---
+
+### Q2 — Real facilities, or clearly-marked sample data?
+
+**Options**
+- **Real data** — 5–6 actual facilities with service lists, phone numbers and opening hours.
+  Makes the demo credible immediately.
+- **Sample data** — six plausible Douala clinics, with a loud `SAMPLE DATA` banner in the seed
+  file, `lastVerifiedAt` set to `null`, and the UI showing "unverified" so it is never mistaken
+  for real. Slower to impress, impossible to misrepresent.
+
+**Recommendation: sample data for Phase 1**, labelled loudly, then swap in real facilities once
+we've spoken to at least one clinic. Seeding real data we haven't verified is worse than seeding
+obviously-fake data — one wrong phone number in a health app is a serious failure.
+
+**Decision:** _pending_
+
+---
+
+### Q3 — Deterministic extractor first, or LLM from day one?
+
+**Options**
+- **Deterministic extractor** — keyword and synonym matching against `Symptom.synonyms`, handling
+  French, English and local phrasing. No API key, no network, zero inference cost, fully
+  unit-testable, works offline.
+- **LLM from day one** — better on free-form phrasing, but needs a key, a provider, network
+  access, non-deterministic tests, and adds a failure mode in exactly the conditions our users
+  are in (poor connectivity).
+
+**Recommendation: deterministic first.** It matches the architecture's own logic (D2: rules
+decide, language only gets translated), it means the repo runs for anyone who clones it with no
+credentials, and the LLM can be added later as an enhancement *only* for phrasing the extractor
+misses.
+
+**Decision:** _pending_
+
+---
+
+## Resolved questions
+
+| # | Question | Decision | Date | Why |
+|---|---|---|---|---|
+| — | _none yet_ | — | — | — |
+
+---
+
 ## Changelog
 
 | Date | Change |
 |---|---|
 | 2026-11-17 | Initial log — 18 questions covering scope, safety, monetisation, adoption and positioning |
+| 2026-11-17 | Added open questions Q1–Q3 blocking Phase 1 |
