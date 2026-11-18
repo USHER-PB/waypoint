@@ -272,17 +272,17 @@ phrasing (including Camfranglais and pidgin) lives in `Symptom.synonyms`, not in
 
 ---
 
-## Open questions — blocking Phase 1
+## Phase 1 decisions — closed 2026-11-18
 
-These are unresolved. **Phase 1 does not start until each one has an answer.** When a decision
-is made, fill in the *Decision* line and move the entry to the resolved table below so the log
-stays honest.
+All three are decided, so Phase 1 may start. The options and reasoning are kept below so the
+log shows *what was rejected*, not just what won. When a decision is later revisited, add a new
+row to the resolved table rather than rewriting history.
 
-| # | Question | Status | Blocks |
+| # | Question | Status | Decision |
 |---|---|---|---|
-| Q1 | First city: Douala or Yaoundé? | 🔴 open | seed data, demo |
-| Q2 | Real facility data or clearly-marked sample data? | 🔴 open | seed data |
-| Q3 | Deterministic extractor first, or LLM from day one? | 🔴 open | triage engine |
+| Q1 | First city: Douala or Yaoundé? | ✅ decided 2026-11-18 | **Douala** |
+| Q2 | Real facility data or clearly-marked sample data? | ✅ decided 2026-11-18 | **Sample, labelled loudly** |
+| Q3 | Deterministic extractor first, or LLM from day one? | ✅ decided 2026-11-18 | **LLM from day one**, behind an extractor interface |
 
 ---
 
@@ -297,7 +297,8 @@ stays honest.
 **Recommendation: Douala.** The choice follows the customer, not the map. Private clinics in
 Douala are the only segment with both the problem and the budget.
 
-**Decision:** _pending_
+**Decision (2026-11-18): Douala.** Accepted as recommended. Yaoundé's public referral hospitals
+stay out of the v1 critical path (D14).
 
 ---
 
@@ -314,7 +315,10 @@ Douala are the only segment with both the problem and the budget.
 we've spoken to at least one clinic. Seeding real data we haven't verified is worse than seeding
 obviously-fake data — one wrong phone number in a health app is a serious failure.
 
-**Decision:** _pending_
+**Decision (2026-11-18): sample data for Phase 1.** Accepted as recommended. Six plausible
+Douala facilities, a `SAMPLE DATA` banner at the top of the seed file, `lastVerifiedAt = null`
+on every row, and the UI renders "unverified — call to confirm" wherever a phone number or
+opening-hours claim appears. Real facilities replace these only after a clinic conversation.
 
 ---
 
@@ -333,7 +337,28 @@ decide, language only gets translated), it means the repo runs for anyone who cl
 credentials, and the LLM can be added later as an enhancement *only* for phrasing the extractor
 misses.
 
-**Decision:** _pending_
+**Decision (2026-11-18): LLM from day one — recommendation overruled.** The extractor is the
+LLM, because free-form phrasing ("la lumière me fait mal aux yeux", Camfranglais, typos) is the
+case the product must handle on day one, and a keyword table fails silently on exactly the
+patients least likely to phrase things canonically.
+
+The accepted risks from the option above are mitigated rather than ignored:
+
+1. **No key needed to clone** → `Extractor` is an interface. `LlmExtractor` reads an
+   OpenAI-compatible endpoint from `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`; `StubExtractor`
+   backs the test suite and local demos. No provider SDK, so any endpoint (OpenAI, Groq,
+   DeepSeek, OpenRouter, local Ollama) works unchanged.
+2. **Non-deterministic tests** → tests run against recorded JSON fixtures through the interface.
+   The LLM is never called in CI. Determinism is *the tests'* property, not the provider's.
+3. **Network failure in the field** → extraction failure is a handled state, never a crash:
+   return a "couldn't read that, try rephrasing" retry, then fall back to keyword matching over
+   `Symptom.synonyms`. Because D2 stands, the *decision* path still needs no network at all —
+   only the first step does.
+4. **Cost** → extraction is one call per triage at temperature 0 with a strict schema; red-flag
+   and routing decisions cost nothing, as designed.
+
+**What this does not change:** the LLM still never decides service or urgency. Q3 chose the
+extraction mechanism; D2 chose where the authority sits.
 
 ---
 
@@ -341,7 +366,9 @@ misses.
 
 | # | Question | Decision | Date | Why |
 |---|---|---|---|---|
-| — | _none yet_ | — | — | — |
+| Q1 | First city: Douala or Yaoundé? | Douala | 2026-11-18 | Follows the customer, not the map (D14) — private clinics in Douala have the problem and the budget |
+| Q2 | Real facility data or sample data? | Sample, loudly labelled, `lastVerifiedAt = null` | 2026-11-18 | Unverified real data is worse than honest fake data; one wrong phone number is a serious failure |
+| Q3 | Deterministic extractor or LLM from day one? | LLM from day one, behind `Extractor` interface | 2026-11-18 | Free-form phrasing is the day-one case; provider-agnostic interface + fixtures + keyword fallback contain the risks |
 
 ---
 
@@ -351,3 +378,4 @@ misses.
 |---|---|
 | 2026-11-17 | Initial log — 18 questions covering scope, safety, monetisation, adoption and positioning |
 | 2026-11-17 | Added open questions Q1–Q3 blocking Phase 1 |
+| 2026-11-18 | Q1–Q3 decided (Douala · sample data · LLM from day one); Phase 1 unblocked |

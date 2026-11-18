@@ -402,6 +402,14 @@ raw text
    └─ 5. route()        → DepartmentRule matching → service + urgency
 ```
 
+**Q3 (2026-11-18): `extract()` is the LLM from day one**, but only behind an `Extractor`
+interface. `LlmExtractor` talks to any OpenAI-compatible endpoint
+(`LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL`); `StubExtractor` serves tests and demos. Tests
+run against recorded JSON fixtures, never the network. If extraction fails (no key, no
+connectivity, unparseable output) the triage returns a retry and then falls back to keyword
+matching over `Symptom.synonyms` — steps 2–5 never need the network. The LLM is a translator at
+the edge; it still has no authority over service or urgency (D2).
+
 ### 8.2 Red-flag rules — first ten
 
 | Code | Condition | Fires |
@@ -494,7 +502,7 @@ the summary by SMS/print for now.
 | Styling | Tailwind | Already in FlowMed |
 | i18n | **next-intl only** | FlowMed installed four i18n libraries — do not repeat |
 | Auth | Phone OTP + JWT cookie | Reality of the market |
-| LLM | Any provider, structured output, temp 0 | Extraction only |
+| LLM | LLM from day one, OpenAI-compatible endpoint, structured output, temp 0 | Extraction only (Q3); provider-agnostic, so no SDK lock-in |
 | Offline | Service worker + PWA manifest | Cache rules + facility list |
 | Tests | Vitest + Testing Library | Rules tested without an LLM in the loop |
 
@@ -564,7 +572,7 @@ Each phase ends with a review together before moving on.
 |---|---|
 | 10–15 symptom presentations | Long tail |
 | 5 services | Full department taxonomy |
-| 6 facilities, 1 city (Douala or Yaoundé) | National coverage |
+| 6 facilities, 1 city (**Douala**) | National coverage |
 | FR + EN | Other languages |
 | ~40 files | 198 |
 
